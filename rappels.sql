@@ -62,7 +62,7 @@ begin
   on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
 end $$;
 
--- Clé publique des notifications (créée par la fonction « rappels »)
+-- Clé publique des notifications (créée par la fonction « Rappels »)
 create or replace function public.cle_notifications() returns text
 language sql stable security definer set search_path = '' as $$
   select valeur from private.reglages where cle = 'vapid_public' $$;
@@ -70,14 +70,14 @@ language sql stable security definer set search_path = '' as $$
 revoke all on function public.poser_rappels(jsonb), public.abonner(text, text, text), public.cle_notifications() from public, anon;
 grant execute on function public.poser_rappels(jsonb), public.abonner(text, text, text), public.cle_notifications() to authenticated;
 
--- Chaque minute : s'il y a un rappel à envoyer, on réveille la fonction « rappels »
+-- Chaque minute : s'il y a un rappel à envoyer, on réveille la fonction « Rappels »
 create or replace function private.reveiller() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from private.reglages where cle = 'vapid_public')
      or exists (select 1 from public.rappels where not envoye and a <= now()) then
     perform net.http_post(
-      url := 'https://xouhfelpqotympruxfhu.supabase.co/functions/v1/rappels',
+      url := 'https://xouhfelpqotympruxfhu.supabase.co/functions/v1/Rappels',
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-agenda-secret', (select valeur from private.reglages where cle = 'secret')),
       body := '{}'::jsonb);
   end if;

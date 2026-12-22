@@ -13,7 +13,7 @@ Agenda fleuri pour iPhone et iPad : une page web hébergée par GitHub Pages, av
 ## Rappels (notifications)
 
 1. **SQL Editor** : exécuter `rappels.sql`.
-2. **Edge Functions** > Deploy a new function > Via Editor : nom `rappels`, coller `fonction-rappels.ts`, déployer.
+2. **Edge Functions** > Deploy a new function > Via Editor : nom `Rappels` (majuscule comprise), coller `fonction-rappels.ts`, déployer.
 3. Dans les réglages de la fonction, désactiver la vérification JWT (la fonction vérifie un secret interne).
 4. Après une à deux minutes, dans l'appli : Décorer > Mes rappels > Activer.
 
