@@ -10,6 +10,13 @@ Agenda fleuri pour iPhone et iPad : une page web hébergée par GitHub Pages, av
 4. **GitHub Pages** : Settings > Pages > Deploy from a branch > `main` > `/ (root)`.
 5. **iPhone et iPad** : ouvrir l'adresse dans Safari, Partager > Sur l'écran d'accueil, activer « Ouvrir comme app web ».
 
+## Rappels (notifications)
+
+1. **SQL Editor** : exécuter `rappels.sql`.
+2. **Edge Functions** > Deploy a new function > Via Editor : nom `rappels`, coller `fonction-rappels.ts`, déployer.
+3. Dans les réglages de la fonction, désactiver la vérification JWT (la fonction vérifie un secret interne).
+4. Après une à deux minutes, dans l'appli : Décorer > Mes rappels > Activer.
+
 ## Fichiers
 
 - `index.html` : l'appli
@@ -17,4 +24,5 @@ Agenda fleuri pour iPhone et iPad : une page web hébergée par GitHub Pages, av
 - `config.js` : adresse et clé publique du projet Supabase
 - `sw.js` : ouverture sans réseau
 - `supabase.sql` : table et règles d'accès
+- `rappels.sql` et `fonction-rappels.ts` : rappels envoyés chaque minute
 - `supabase.js` : bibliothèque supabase-js 2.120.0 (licence MIT)

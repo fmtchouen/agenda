@@ -66,10 +66,12 @@ window.agendaCloud = {
     if (!sb) { say('Configuration à terminer : complète le fichier config.js.'); await gate('<h2>Presque prêt</h2><p>Il reste à compléter le fichier config.js avec l’adresse et la clé publishable du projet Supabase.</p><button type="button" class="pri" data-close>Regarder l’agenda sans compte</button>', async () => ''); return null }
     await session();
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload() });
+    if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+    const pi = () => this.pushInit().catch(() => {}); setTimeout(pi, 600);
     let t; const soon = () => { clearTimeout(t); t = setTimeout(refresh, 300) };
     setTimeout(refresh, 0);
     sb.channel('agenda').on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, soon).subscribe();
-    addEventListener('online', soon); document.addEventListener('visibilitychange', () => { if (!document.hidden) soon() });
+    addEventListener('online', soon); document.addEventListener('visibilitychange', () => { if (!document.hidden) { soon(); pi() } });
     setInterval(() => { if (!document.hidden) refresh() }, 45000);
     return {
       doc: p => { const [coll, id] = p.split('/'); return {
@@ -78,6 +80,35 @@ window.agendaCloud = {
       collection: c => ({ onSnapshot(cb) { subs[c] = cb } })
     };
   },
+  // ----- Notifications -----
+  pushState: 'setup',
+  async pushInit() {
+    const set = v => { if (this.pushState !== v) { this.pushState = v; window.agendaRefresh?.() } };
+    const { data: key, error } = await sb.rpc('cle_notifications');
+    if (error || !key) return set('setup');
+    this.key = key;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return set('install');
+    if (Notification.permission === 'denied') return set('denied');
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') { const { error } = await this.saveSub(sub); return set(error ? 'off' : 'on') }
+    set('off');
+  },
+  saveSub(sub) { const j = sub.toJSON(); return sb.rpc('abonner', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }) },
+  async pushOn() {
+    try {
+      if (await Notification.requestPermission() !== 'granted') { this.pushState = Notification.permission === 'denied' ? 'denied' : 'off'; return 'Notifications non autorisées' }
+      const b = atob(this.key.replace(/-/g, '+').replace(/_/g, '/')), reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, c => c.charCodeAt(0)) });
+      const { error } = await this.saveSub(sub); if (error) return 'L’activation a échoué. Vérifie ta connexion.';
+      this.pushState = 'on'; return '';
+    } catch { return 'L’activation a échoué. Ferme et rouvre l’agenda, puis réessaie.' }
+  },
+  async pushOff() {
+    try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) { await sb.from('abonnements').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe() } } catch {}
+    this.pushState = 'off';
+  },
+  async pushTest() { const { error } = await sb.from('rappels').insert({ cle: 'essai.' + Date.now(), a: new Date().toISOString(), titre: 'Ça marche !', texte: 'Tes rappels arriveront ici.' }); return error ? 'L’essai n’est pas parti. Vérifie ta connexion.' : '' },
+  async setReminders(liste) { if (!this.key) return false; const { error } = await sb.rpc('poser_rappels', { liste }); return !error },
   async password(toast) {
     const ok = await gate('<h2>Nouveau mot de passe</h2><label for="g-new">Au moins 8 caractères</label><input id="g-new" name="nouveau" type="password" autocomplete="new-password"><button class="pri">Enregistrer</button><button type="button" class="lnk" data-close style="margin-top:8px">Annuler</button>', async f => {
       const v = f.nouveau.value; if (v.length < 8) return 'Il faut au moins 8 caractères.';
@@ -85,7 +116,7 @@ window.agendaCloud = {
     });
     if (ok) toast('Mot de passe changé');
   },
-  async logout() { try { await sb?.auth.signOut({ scope: 'local' }) } catch {} try { localStorage.removeItem(AUTH) } catch {} location.reload() }
+  async logout() { if (this.pushState === 'on') await this.pushOff(); try { await sb?.auth.signOut({ scope: 'local' }) } catch {} try { localStorage.removeItem(AUTH) } catch {} location.reload() }
 };
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js');
 }
