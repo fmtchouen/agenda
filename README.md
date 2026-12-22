@@ -2,6 +2,8 @@
 
 Agenda fleuri pour iPhone et iPad : une page web hébergée par GitHub Pages, avec les données dans Supabase.
 
+Pour modifier l'appli, lire d'abord `NOTES.md`.
+
 ## Mise en place
 
 1. **Supabase** : créer un projet, puis exécuter `supabase.sql` dans SQL Editor.
